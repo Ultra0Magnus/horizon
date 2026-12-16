@@ -2837,19 +2837,17 @@ mod tests {
             p.tick_remote(&Column { drag, surface });
             p.velocity.y
         };
-        let pearl = ProjectileKind::EnderPearl;
-        assert_eq!(tick(pearl, -1.5, true, false), -0.3);
-        assert_eq!(tick(pearl, -1.5, true, true), -0.9);
-        assert_eq!(tick(pearl, 2.0, false, false), 0.7);
+        assert_eq!(tick(ProjectileKind::EnderPearl, -1.5, true, false), -0.3);
+        assert_eq!(tick(ProjectileKind::EnderPearl, -1.5, true, true), -0.9);
+        assert_eq!(tick(ProjectileKind::EnderPearl, 2.0, false, false), 0.7);
         // The snowball's move sweeps its box through three column blocks
         // (y 98..=100 falling, 100..=102 rising), each pushing it once.
-        let snowball = ProjectileKind::Snowball;
         assert_eq!(
-            tick(snowball, -1.5, true, false),
+            tick(ProjectileKind::Snowball, -1.5, true, false),
             -1.53 * water - 0.03 - 0.03 - 0.03
         );
         assert_eq!(
-            tick(snowball, 2.0, false, false),
+            tick(ProjectileKind::Snowball, 2.0, false, false),
             1.97 * water + 0.06 + 0.06 + 0.06
         );
     }
