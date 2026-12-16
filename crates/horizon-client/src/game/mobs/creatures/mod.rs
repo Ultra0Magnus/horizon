@@ -31,11 +31,11 @@ pub(in crate::game) mod section_steps;
 #[path = "../../creatures/spawn_egg_mob_tests.rs"]
 mod spawn_egg_mob_tests;
 #[cfg(test)]
-#[path = "../../creatures/spawn_egg_tests.rs"]
-mod spawn_egg_tests;
-#[cfg(test)]
 #[path = "../../creatures/spawn_eggs_tests.rs"]
 mod spawn_eggs_tests;
+#[cfg(test)]
+#[path = "../../creatures/spawn_egg_tests.rs"]
+mod spawn_egg_tests;
 #[cfg(test)]
 #[path = "../../creatures/spectator_view_tests.rs"]
 mod spectator_view_tests;
@@ -2473,7 +2473,8 @@ impl Game<'_> {
                 .iter_mut()
                 .find(|m| m.id == victim && m.species() == Species::Villager)
             {
-                horizon_client::mobs::villager::ext_mut(m).stamp_pending_hurt_by_player(uuid);
+                horizon_client::mobs::villager::ext_mut(m)
+                    .stamp_pending_hurt_by_player(uuid);
             }
         }
     }
@@ -3250,12 +3251,12 @@ impl Game<'_> {
                     // `damage_type` id is dropped by vanilla, leaving the
                     // spear's own source.
                     if self.combat.hit_landed {
-                        let damage_type = if self.health_resources.damage.id(damage_type).is_some()
-                        {
-                            damage_type
-                        } else {
-                            "minecraft:spear"
-                        };
+                        let damage_type =
+                            if self.health_resources.damage.id(damage_type).is_some() {
+                                damage_type
+                            } else {
+                                "minecraft:spear"
+                            };
                         self.stab_post_attack(attacker, target, damage_type);
                     }
                 }
@@ -12735,14 +12736,16 @@ mod projectile_can_break_tests {
             }
             // A supported list entry matches independently of an unsupported
             // sibling; an unsupported entry never matches on its own.
-            let unsupported_stone =
-                horizon_core::nbt::parse_snbt("{blocks:\"minecraft:stone\",nbt:{x:1}}")
-                    .unwrap()
-                    .0;
-            let unsupported_chorus =
-                horizon_core::nbt::parse_snbt("{blocks:\"minecraft:chorus_flower\",nbt:{x:1}}")
-                    .unwrap()
-                    .0;
+            let unsupported_stone = horizon_core::nbt::parse_snbt(
+                "{blocks:\"minecraft:stone\",nbt:{x:1}}",
+            )
+            .unwrap()
+            .0;
+            let unsupported_chorus = horizon_core::nbt::parse_snbt(
+                "{blocks:\"minecraft:chorus_flower\",nbt:{x:1}}",
+            )
+            .unwrap()
+            .0;
             snowball.can_break = Some(horizon_core::nbt::Tag::List(vec![
                 predicate("chorus_flower"),
                 unsupported_stone,
