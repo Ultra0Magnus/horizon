@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -196,11 +197,13 @@ class ScopedReviewTests(unittest.TestCase):
         self.cli("--base", self.commit)  # Copy the real checker into the isolated candidate.
         env = dict(self.env)
         if os.name == "nt":
-            # The step runs python3, which on Windows can be only the Store stub (exit 49):
-            # a python3 copy of this interpreter goes first on PATH.
+            # The step runs python3, which on Windows can be only the Store stub (exit 49): a python3
+            # script that runs this interpreter goes first on PATH. A copy of python.exe would not start
+            # where its folder is off PATH (its DLL stays there) or the install is not registered.
             harness = tempfile.mkdtemp()
             self.addCleanup(shutil.rmtree, harness, ignore_errors=True)
-            shutil.copy(getattr(sys, "base_executable", sys.executable), os.path.join(harness, "python3.exe"))
+            with open(os.path.join(harness, "python3"), "w", newline="\n") as shim:
+                shim.write(f'#!/bin/sh\nexec "$(cygpath -u {shlex.quote(sys.executable)})" "$@"\n')
             env["PATH"] = os.pathsep.join([harness, env["PATH"]])
         for base in (self.commit, "", "0" * 40):
             with self.subTest(base=base):
