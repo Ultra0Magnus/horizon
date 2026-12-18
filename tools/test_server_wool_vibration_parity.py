@@ -433,6 +433,12 @@ def main():
             differ.append(f'{case}: {first_difference(want, got)}')
         elif case not in KNOWN:
             differ.append(f'{case}:\n' + '\n'.join(difflib.unified_diff(want, got, 'vanilla', 'horizon', n=1, lineterm='')))
+    # The dig cases prove the dampening only if vanilla's sensor heard the stone break: its frequency read after the
+    # dig (the second line) differs from the one before it.
+    heard = vanilla.get('dig-stone', [])
+    if len(heard) < 2 or heard[0] == heard[1]:
+        raise AssertionError(f'dig-stone: vanilla\'s sensor did not hear the stone break, so the dig cases prove '
+                             f'nothing: {heard}')
     if fixed:
         print('matching vanilla now, take them out of KNOWN: ' + ', '.join(fixed))
     if differ:
