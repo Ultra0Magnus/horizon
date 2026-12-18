@@ -1169,8 +1169,8 @@ class PrebuiltGameBaseTests(unittest.TestCase):
             harness = folder / "harness-bin"
             harness.mkdir(exist_ok=True)
             if os.name == "nt":
-                with open(harness / "python3", "w", newline="\n") as shim:
-                    shim.write(f'#!/bin/sh\nexec "$(cygpath -u {shlex.quote(sys.executable)})" "$@"\n')
+                with open(harness / "python3", "w", newline="\n", encoding="utf-8") as shim:
+                    shim.write(f'#!/bin/sh\nexec {shlex.quote(Path(sys.executable).as_posix())} "$@"\n')
             env["PATH"] = os.pathsep.join([str(harness), str(Path(BASH).parent), env["PATH"]])
             done = subprocess.run([BASH, "-c", step["run"]], cwd=folder / step["working-directory"],
                                   env=env, capture_output=True, text=True)

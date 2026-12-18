@@ -296,8 +296,8 @@ class ReleaseTrainTests(unittest.TestCase):
                 harness = root / "harness-bin"
                 harness.mkdir()
                 if os.name == "nt":
-                    with open(harness / "python3", "w", newline="\n") as shim:
-                        shim.write(f'#!/bin/sh\nexec "$(cygpath -u {shlex.quote(sys.executable)})" "$@"\n')
+                    with open(harness / "python3", "w", newline="\n", encoding="utf-8") as shim:
+                        shim.write(f'#!/bin/sh\nexec {shlex.quote(Path(sys.executable).as_posix())} "$@"\n')
                 env["PATH"] = os.pathsep.join([str(harness), str(Path(BASH).parent), env["PATH"]])
                 result = subprocess.run([BASH, "-e", "-c", script], cwd=root, capture_output=True,
                                         text=True, env=env)
