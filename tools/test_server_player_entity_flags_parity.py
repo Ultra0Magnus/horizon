@@ -101,7 +101,7 @@ def write_pack(world):
     (pack / 'pack.mcmeta').write_text(json.dumps(PACK_META))
     for flag in FLAGS:
         (predicates / f'{flag}.json').write_text(json.dumps({
-            'condition': 'minecraft:entity_properties', 'entity': 'this',
+            'type': 'minecraft:entity_properties', 'entity': 'this',
             'predicate': {'minecraft:flags': {flag: True}}}))
 
 
