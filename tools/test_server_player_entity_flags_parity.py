@@ -69,8 +69,9 @@ CASES = {
                  {'is_on_ground', 'is_in_water', 'is_sprinting', 'is_swimming'}),
     'sneaking': (['sneak Alice on'], ['sneak Alice off'], {'is_on_ground', 'is_sneaking'}),
     'airborne': ([], [], set()),
-    'flying': (['console gamemode creative Alice', 'fly Alice on'], ['fly Alice off', 'console gamemode survival Alice'],
-               {'is_flying'}),
+    # The server takes the client's flying only once the creative game mode lets the player fly.
+    'flying': (['console gamemode creative Alice', 'ticks 0', 'fly Alice on'],
+               ['fly Alice off', 'console gamemode survival Alice'], {'is_flying'}),
     # Last: the player keeps burning for seconds after it leaves the fire. Netherrack keeps the fire lit.
     'fire': (['console setblock 0 -61 0 minecraft:netherrack', 'console setblock 0 -60 0 minecraft:fire'], [],
              {'is_on_ground', 'is_on_fire'}),
