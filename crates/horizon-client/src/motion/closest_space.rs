@@ -32,10 +32,7 @@ pub fn closest_space_nudge(
             Vec3::new(x0 + 1.0e-7, min_y + 1.0e-7, z0 + 1.0e-7),
             Vec3::new(x0 + 1.0 - 1.0e-7, max_y - 1.0e-7, z0 + 1.0 - 1.0e-7),
         );
-        let (y0, y1) = (
-            (min_y + 1.0e-7).floor_i32(),
-            (max_y - 1.0e-7).floor_i32(),
-        );
+        let (y0, y1) = ((min_y + 1.0e-7).floor_i32(), (max_y - 1.0e-7).floor_i32());
         (y0..=y1).any(|y| {
             !p.collision_exclusions.spares(BlockPos::new(x, y, z))
                 && suffocating_shape_intersects(world, suffocation, [x, y, z], &area)
@@ -127,14 +124,23 @@ mod tests {
             let world = scene(fixture, block, false);
             let eye = 64.0 + top - 1.0 / 32.0;
             assert!(eyes_in(&world, eye), "{block}: the eyes just under its top");
-            assert!(!eyes_in(&world, 64.0 + top + 1.0 / 32.0), "{block}: just above");
+            assert!(
+                !eyes_in(&world, 64.0 + top + 1.0 / 32.0),
+                "{block}: just above"
+            );
             assert!(pushed(&world, 64.0), "{block}: a body inside is pushed out");
             assert!(!pushed(&world, 64.0 + top), "{block}: a body on top is not");
         }
         for (block, open) in [("minecraft:glass", false), ("minecraft:shulker_box", true)] {
             let world = scene(fixture, block, open);
-            assert!(!eyes_in(&world, 64.5), "{block} (open: {open}) does not suffocate");
-            assert!(!pushed(&world, 64.0), "{block} (open: {open}) does not push");
+            assert!(
+                !eyes_in(&world, 64.5),
+                "{block} (open: {open}) does not suffocate"
+            );
+            assert!(
+                !pushed(&world, 64.0),
+                "{block} (open: {open}) does not push"
+            );
         }
     }
 }

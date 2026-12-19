@@ -241,17 +241,27 @@ fn a_published_shape_is_what_collision_the_outline_and_the_push_out_read() {
             // Shapes left on a block entity whose block no longer takes them (a later version of
             // the mod dropped the flag; the save kept them) decide nothing: the push-out reads the
             // declared full cube, as collision and the outline do.
-            assert_ne!(nudge(game, 5.5), [None, None], "the unflagged block, pushed out");
+            assert_ne!(
+                nudge(game, 5.5),
+                [None, None],
+                "the unflagged block, pushed out"
+            );
             game.world
                 .block_entities
                 .insert(unflagged, BlockEntity::Mod(loaded.clone()));
-            assert!(loaded.shapes().is_some(), "the stale half-height shape is there");
+            assert!(
+                loaded.shapes().is_some(),
+                "the stale half-height shape is there"
+            );
             assert_ne!(
                 nudge(game, 5.5),
                 [None, None],
                 "a stale shape on an unflagged block: still pushed out"
             );
-            assert!(!free(game, unflagged, 0.6), "and its declared full cube collides");
+            assert!(
+                !free(game, unflagged, 0.6),
+                "and its declared full cube collides"
+            );
             game.world.block_entities.insert(
                 unflagged,
                 BlockEntity::Mod(Box::new(ModBlockEntity::new(
