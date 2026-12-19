@@ -4,13 +4,15 @@
 A vanilla dedicated server and Horizon's each serve a copy of one flat world. KnockbackClient, a player made of
 vanilla's protocol code, stands in survival with its feet in air and a block set in the cell at its eyes
 (`Entity.isInWall`: the 1e-6-tall eye box, 0.8 of the body wide). LivingEntity.baseTick hurts it 1 `in_wall` a tick,
-which the hurt cooldown spaces to one hit in ten ticks, so its health read 15 server ticks later is 18 in a block
-that `isSuffocating` and whose collision shape reaches the eyes, and 20 otherwise.
+which the hurt cooldown spaces to one hit in ten ticks: its health, read after it stood there 15 server ticks sending a
+position every tick as a client does, is below 20 in a block that `isSuffocating` and whose collision shape reaches
+the eyes, and 20 otherwise.
 
 The blocks: stone and glass (the controls: a full render cube, and a full collision cube that is not suffocating), a
 closed shulker box (`noOcclusion`, suffocating while closed), and farmland, a dirt path, soul sand and mud, which are
 lower than a block and suffocate always (#16643). One more case floats the player so that its eyes are just above
-the top of farmland's 15/16-tall shape: not in the wall. Natural regeneration is off, so health moves only by this.
+the top of farmland's 15/16-tall shape: not in the wall. Natural regeneration is off and the server peaceful (no
+slime attacks), so health moves only by this.
 
 Each case is compared on its own. KNOWN lists the cases Horizon still gets wrong and why; one that matches again is
 reported, and should leave the list.
@@ -59,12 +61,14 @@ for name, block, feet in (
         ('mud', 'mud', FEET),
         ('farmland-under-eyes', 'farmland', ABOVE_FARMLAND)):
     cell = ' '.join(map(str, EYE_CELL))
+    # A client sends its position (and ends its tick) every tick it plays: the player stays put for 15 server ticks.
+    stand = [f'pos Alice 0.5 {feet} 0.5 0 0 {1 if feet == FEET else 0}', 'sleep 1'] * 15
     CASES[name] = [
         'step setup', f'cmd Alice setblock {cell} minecraft:air', f'cmd Alice tp @s 0.5 {feet} 0.5 0 0',
-        *[f'pos Alice 0.5 {feet} 0.5 0 0 {1 if feet == FEET else 0}', 'sleep 0.05'] * 3,
+        *stand[:6],
         'cmd Alice effect give @s minecraft:instant_health 1 5 true', 'ticks 25',
         f'step {name}', 'cmd Alice data get entity @s Health',
-        f'cmd Alice setblock {cell} minecraft:{block}', 'ticks 15',
+        f'cmd Alice setblock {cell} minecraft:{block}', 'ticks 0', *stand,
         'cmd Alice data get entity @s Health', f'cmd Alice execute if block {cell} minecraft:{block}',
         'step setup', f'cmd Alice setblock {cell} minecraft:air']
 
@@ -103,7 +107,10 @@ def run_side(label, server_command, client_command, build, world):
                 send('join Alice')
                 server.wait_for(r'Alice joined the game', timeout=120)
                 wait_ticks(server, 40)
-                server.console('gamerule natural_regeneration false')
+                server.console('gamerule natural_health_regeneration false')
+                # No slime from the flat world's slime chunks attacks the player in a case (it did on vanilla's
+                # side): peaceful still hurts a player in a wall.
+                server.console('difficulty peaceful')
                 server.console('fill -3 -61 -3 3 -61 3 minecraft:stone')
                 server.console('fill -3 -60 -3 3 -56 3 minecraft:air')
                 for lines in CASES.values():
@@ -181,7 +188,8 @@ def main():
         elif case not in KNOWN:
             differ.append(f'{case}:\n' + '\n'.join(difflib.unified_diff(want, got, 'vanilla', 'horizon', n=1, lineterm='')))
     # The cases prove the predicate only if vanilla's wall hurts and its glass does not.
-    if health(vanilla.get('stone', []), 1) != 18.0 or health(vanilla.get('glass', []), 1) != 20.0:
+    stone, glass = health(vanilla.get('stone', []), 1), health(vanilla.get('glass', []), 1)
+    if stone is None or stone >= 20.0 or glass != 20.0:
         raise AssertionError(f'the controls did not hold on vanilla: stone {vanilla.get("stone")} '
                              f'glass {vanilla.get("glass")}')
     if fixed:
