@@ -790,7 +790,7 @@ impl Game<'_> {
                 let g = self.command_guest(conn).expect("checked");
                 // The server's own body of the player, for the `EntityFlagsPredicate` reads it answers:
                 // `isOnFire` (its fire ticks: players are not fire immune), `isSwimming` (the shared flag
-                // `updateSwimming` sets), `Abilities.flying` and `isInWater` (`wasTouchingWater`).
+                // `updateSwimming` sets) and `isInWater` (`wasTouchingWater`).
                 let body = g.motion.as_deref();
                 EntityView {
                     kind: self.target_type(t),
@@ -800,7 +800,9 @@ impl Game<'_> {
                     input_sneak: g.input & 32 != 0,
                     sprinting: g.sprinting,
                     swimming: body.is_some_and(|p| p.swimming),
-                    flying: body.is_some_and(|p| p.flying),
+                    // `Abilities.flying`: the guest's own, as the client's toggle and the mods left it (the
+                    // body's copy catches up only at its next turn).
+                    flying: g.abilities.flying,
                     // `Entity.onGround`, as the player's last move set it.
                     on_ground: g.on_ground,
                     in_water: body.is_some_and(|p| p.fluids.was_touching_water),

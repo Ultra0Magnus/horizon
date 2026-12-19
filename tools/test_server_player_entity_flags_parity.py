@@ -164,13 +164,16 @@ def run_side(label, server_command, client_command, build, world):
     return out.read_text(encoding='utf-8').splitlines()
 
 
-def compared(lines):
-    """Per case, the predicate answers and errors the client recorded under it."""
+def compared(label, lines):
+    """Per case, the predicate answers and errors the client recorded under it. An error or a disconnection under
+    any step (a setup's sync too) fails the run: the cases after it would not test what they claim."""
     cases = {}
     for line in lines:
         _, step, text = line.split(' ', 2)
         case = step.removeprefix('step=')
-        if case in CASES and text.startswith(('chat ', 'error', 'disconnected')):
+        if text.startswith(('error', 'disconnected')):
+            raise AssertionError(f'{label}: the client recorded {text!r} at {step}')
+        if case in CASES and text.startswith('chat '):
             cases.setdefault(case, []).append(text)
     return cases
 
@@ -212,8 +215,8 @@ def main():
 
     world = generate_world(vanilla_server, build)
     write_pack(world)
-    vanilla = compared(run_side('vanilla', vanilla_server, client, build, world))
-    horizon = compared(run_side('horizon', horizon_server, client, build, world))
+    vanilla = compared('vanilla', run_side('vanilla', vanilla_server, client, build, world))
+    horizon = compared('horizon', run_side('horizon', horizon_server, client, build, world))
     differ, fixed = [], []
     for case, (_, _, expected) in CASES.items():
         want, got = vanilla.get(case, []), horizon.get(case, [])
