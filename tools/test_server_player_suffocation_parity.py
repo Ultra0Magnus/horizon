@@ -14,7 +14,8 @@ lower than a block and suffocate always (#16643). One more case floats the playe
 the top of farmland's 15/16-tall shape: not in the wall. Natural regeneration is off and the server peaceful (no
 slime attacks), so health moves only by this.
 
-Each case is compared on its own. KNOWN lists the cases Horizon still gets wrong and why; one that matches again is
+Each case is compared on its own, with each health read as full (20) or hurt: how many hits land in the 15 ticks
+depends on where the cooldown falls against the client's ticks, so the count is not compared. KNOWN lists the cases Horizon still gets wrong and why; one that matches again is
 reported, and should leave the list.
 """
 import difflib
@@ -137,15 +138,23 @@ def compared(lines):
         _, step, text = line.split(' ', 2)
         case = step.removeprefix('step=')
         if case in CASES and text.startswith(('chat ', 'error', 'disconnected')):
-            cases.setdefault(case, []).append(text)
+            cases.setdefault(case, []).append(re.sub(HEALTH, full_or_hurt, text))
     return cases
 
 
+# A Health read (`... has the following entity data: 18.0f`); `compared` keeps only whether it is full or hurt.
+HEALTH = r'(has the following entity data: )(-?[\d.]+)f'
+
+
+def full_or_hurt(found):
+    return found.group(1) + ('full' if float(found.group(2)) >= 20.0 else 'hurt')
+
+
 def health(replies, index):
-    """The `index`th Health read of a case (`... has the following entity data: 18.0f`), or None."""
+    """The `index`th Health read of a case, 'full' or 'hurt', or None."""
     reads = [found.group(1) for text in replies
-             if (found := re.search(r'has the following entity data: (-?[\d.]+)f', text))]
-    return float(reads[index]) if len(reads) > index else None
+             if (found := re.search(r'has the following entity data: (full|hurt)\b', text))]
+    return reads[index] if len(reads) > index else None
 
 
 def main():
@@ -180,7 +189,7 @@ def main():
         print(f'{"same  " if want == got else "DIFFER"} {case}: vanilla {want}' + ('' if want == got else f' horizon {got}'))
         if not want or any(line.startswith(('error', 'disconnected')) for line in want):
             raise AssertionError(f'{case}: vanilla recorded nothing or failed: {want}')
-        if health(want, 0) != 20.0:
+        if health(want, 0) != 'full':
             raise AssertionError(f'{case}: vanilla\'s player did not start at full health: {want}')
         if want == got:
             if case in KNOWN:
@@ -189,7 +198,7 @@ def main():
             differ.append(f'{case}:\n' + '\n'.join(difflib.unified_diff(want, got, 'vanilla', 'horizon', n=1, lineterm='')))
     # The cases prove the predicate only if vanilla's wall hurts and its glass does not.
     stone, glass = health(vanilla.get('stone', []), 1), health(vanilla.get('glass', []), 1)
-    if stone is None or stone >= 20.0 or glass != 20.0:
+    if stone != 'hurt' or glass != 'full':
         raise AssertionError(f'the controls did not hold on vanilla: stone {vanilla.get("stone")} '
                              f'glass {vanilla.get("glass")}')
     if fixed:
