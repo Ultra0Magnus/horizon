@@ -110,7 +110,7 @@ fn track(
 /// it (`Definitions::received`: the tag as JSON, then the codec).
 fn timeline(text: &str, network: bool) -> Result<String, Box<dyn Error>> {
     let json = if network {
-        let (tag, _) = horizon_core::nbt_snbt::parse_snbt(text)?;
+        let (tag, _) = horizon_core::nbt::parse_snbt(text)?;
         horizon_client::scoreboard::tag_to_json(&tag)
     } else {
         serde_json::from_str(text)?
