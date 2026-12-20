@@ -7,6 +7,29 @@ use horizon_core::{geometry::trig, jmath};
 use serde_json::Value as Json;
 
 /// `Mth.square` / `Mth.cube`.
+/// `Codec.INT` as vanilla reads a data pack's JSON: any number through Gson's
+/// `LazilyParsedNumber.intValue`, so `24000.0` is 24000. A fraction goes toward zero and a
+/// whole number past the int range keeps its low 32 bits (`BigDecimal.intValue`). A
+/// multi-version proxy sends a timeline's ticks as doubles, which reach this as JSON
+/// numbers with a fraction part; NbtOps reads those through `Double.intValue`, the same
+/// inside the int range.
+fn codec_int(v: &Json) -> Option<i32> {
+    if let Some(i) = v.as_i64() {
+        return Some(i as i32);
+    }
+    if let Some(u) = v.as_u64() {
+        return Some(u as i32);
+    }
+    let whole = v.as_f64()?.trunc();
+    // Beyond i64, the remainder by 2^32 is exact and keeps the same low bits.
+    let whole = if whole.abs() < 9.0e18 {
+        whole
+    } else {
+        whole % 4_294_967_296.0
+    };
+    Some(whole as i64 as i32)
+}
+
 fn square(x: f32) -> f32 {
     x * x
 }
@@ -348,12 +371,11 @@ impl Track {
             .map(|k| {
                 let ticks = k
                     .get("ticks")
-                    .and_then(Json::as_i64)
+                    .and_then(codec_int)
                     .ok_or("keyframe without ticks")?;
-                let ticks = i32::try_from(ticks)
-                    .ok()
-                    .filter(|t| *t >= 0)
-                    .ok_or("ticks must be non-negative")?;
+                if ticks < 0 {
+                    return Err("ticks must be non-negative".into());
+                }
                 let value = k.get("value").ok_or("keyframe without value")?;
                 Ok((ticks, Entry::with_modifier(attribute, op, value)?))
             })
@@ -522,8 +544,7 @@ impl Timeline {
         let period = match json.get("period_ticks") {
             None => None,
             Some(p) => Some(
-                p.as_i64()
-                    .and_then(|p| i32::try_from(p).ok())
+                codec_int(p)
                     .filter(|p| *p > 0)
                     .ok_or("period_ticks must be positive")?,
             ),
@@ -550,10 +571,9 @@ impl Timeline {
             {
                 return Err(format!("invalid show_in_commands for {id}"));
             }
-            let ticks = marker
-                .as_i64()
-                .or_else(|| marker.get("ticks").and_then(Json::as_i64))
-                .and_then(|n| i32::try_from(n).ok())
+            // `Codec.either(NON_NEGATIVE_INT, FULL_CODEC)`: a bare number, or `{"ticks"}`.
+            let ticks = codec_int(marker)
+                .or_else(|| marker.get("ticks").and_then(codec_int))
                 .filter(|n| *n >= 0)
                 .ok_or_else(|| format!("invalid ticks for {id}"))?;
             if let Some(period) = period
