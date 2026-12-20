@@ -103,7 +103,13 @@ fn track(
             })
         })
         .collect::<Result<_, _>>()?;
-    Ok(values.join(";"))
+    // The keyframe ticks as the codec read them, then the samples.
+    let keyframes: Vec<String> = track.keyframe_ticks().map(|t| t.to_string()).collect();
+    Ok(format!(
+        "keyframes={} {}",
+        keyframes.join(","),
+        values.join(";")
+    ))
 }
 
 /// A timeline from a data pack's JSON, or from the NBT a server sends as the client reads

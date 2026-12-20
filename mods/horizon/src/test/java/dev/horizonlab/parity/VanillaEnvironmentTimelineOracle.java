@@ -84,11 +84,16 @@ public final class VanillaEnvironmentTimelineOracle {
         }
         AttributeModifier modifier = track.modifier();
         KeyframeTrackSampler sampler = track.argumentTrack().bakeSampler(periodTicks, modifier.argumentKeyframeLerp(attribute));
-        var out = new StringBuilder();
+        // The keyframe ticks as the codec read them, then the samples.
+        var out = new StringBuilder("keyframes=");
+        out.append(String.join(",", track.argumentTrack().keyframes().stream()
+            .map(k -> String.valueOf(((net.minecraft.util.Keyframe<?>) k).ticks())).toList())).append(' ');
+        boolean first = true;
         for (String t : ticks.split(",")) {
-            if (!out.isEmpty()) {
+            if (!first) {
                 out.append(';');
             }
+            first = false;
             out.append(format(modifier.apply(base, sampler.sample(Long.parseLong(t)))));
         }
         return out.toString();
