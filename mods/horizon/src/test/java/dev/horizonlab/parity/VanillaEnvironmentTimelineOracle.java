@@ -109,7 +109,11 @@ public final class VanillaEnvironmentTimelineOracle {
             return "error";
         }
         Timeline timeline = parsed.getOrThrow();
-        return "period=" + timeline.periodTicks().map(String::valueOf).orElse("-") + " tracks=" + timeline.attributes().size();
+        var markers = new java.util.TreeMap<String, String>();
+        timeline.registerTimeMarkers((key, marker) -> markers.put(key.identifier().toString(),
+            marker.ticks() + (marker.showInCommands() ? "*" : "")));
+        return "period=" + timeline.periodTicks().map(String::valueOf).orElse("-") + " tracks=" + timeline.attributes().size()
+            + " markers=" + String.join(",", markers.entrySet().stream().map(e -> e.getKey() + "@" + e.getValue()).toList());
     }
 
     private static String bits(float f) {

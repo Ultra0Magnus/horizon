@@ -121,10 +121,22 @@ fn timeline(text: &str, network: bool) -> Result<String, Box<dyn Error>> {
             if network {
                 t.tracks.retain(|t| t.attribute.synced());
             }
+            let mut markers: Vec<String> = t
+                .markers
+                .iter()
+                .map(|m| {
+                    let id = horizon_client_core::identifier::parse_identifier(&m.id)
+                        .unwrap_or_else(|| m.id.clone());
+                    let shown = if m.show_in_commands { "*" } else { "" };
+                    format!("{id}@{}{shown}", m.ticks)
+                })
+                .collect();
+            markers.sort();
             format!(
-            "period={} tracks={}",
-            t.period.map_or("-".to_owned(), |p| p.to_string()),
-                t.tracks.len()
+                "period={} tracks={} markers={}",
+                t.period.map_or("-".to_owned(), |p| p.to_string()),
+                t.tracks.len(),
+                markers.join(",")
             )
         }
         Err(_) => "error".into(),

@@ -529,6 +529,15 @@ pub struct Timeline {
     pub clock: String,
     pub period: Option<i32>,
     pub tracks: Vec<Track>,
+    /// `time_markers`: each id as written, with its ticks and `show_in_commands`.
+    pub markers: Vec<TimeMarker>,
+}
+
+/// `Timeline.TimeMarkerInfo`.
+pub struct TimeMarker {
+    pub id: String,
+    pub ticks: i32,
+    pub show_in_commands: bool,
 }
 
 impl Timeline {
@@ -564,6 +573,7 @@ impl Timeline {
             let attribute = attribute(id).ok_or_else(|| format!("unknown attribute {id}"))?;
             tracks.push(Track::parse(attribute, track).map_err(|e| format!("{id}: {e}"))?);
         }
+        let mut markers = Vec::new();
         for (id, marker) in json["time_markers"].as_object().into_iter().flatten() {
             if marker
                 .get("show_in_commands")
@@ -581,6 +591,11 @@ impl Timeline {
             {
                 return Err(format!("Time Marker {id} must be in range [0; {period})"));
             }
+            markers.push(TimeMarker {
+                id: id.clone(),
+                ticks,
+                show_in_commands: marker["show_in_commands"].as_bool().unwrap_or(false),
+            });
         }
         if let Some(period) = period {
             for track in &tracks {
@@ -591,6 +606,7 @@ impl Timeline {
             clock,
             period,
             tracks,
+            markers,
         })
     }
 

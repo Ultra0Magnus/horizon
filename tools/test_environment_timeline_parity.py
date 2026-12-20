@@ -54,7 +54,8 @@ def track_line(attribute, period, track, base, ticks):
 
 
 def ticks_for(track, period, rng):
-    keys = [k['ticks'] for k in track.get('keyframes', []) if isinstance(k, dict) and isinstance(k.get('ticks'), int)]
+    keys = [int(k['ticks']) for k in track.get('keyframes', [])
+            if isinstance(k, dict) and type(k.get('ticks')) in (int, float)]
     out = {-1, 0, 1, 10 ** 12 + 7, -(10 ** 12) - 3}
     for k in keys:
         out |= {k - 1, k, k + 1}
@@ -173,6 +174,10 @@ def cases(build):
                                      'additions': {'sound': 'minecraft:ambient.basalt_deltas.additions',
                                                    'tick_chance': 0.0111}}},
             {'ticks': 200, 'value': {'loop': 'minecraft:ambient.crimson_forest.loop'}}]}),
+        # Decimal keyframe ticks, read toward zero (`Codec.INT` over a JSON number).
+        ('minecraft:visual/cloud_height', {'keyframes': [{'ticks': 100.7, 'value': 0.0}, {'ticks': 599.5, 'value': 1.0},
+                                                         {'ticks': 900.0, 'value': -2.5}]}),
+        ('minecraft:visual/cloud_height', {'keyframes': [{'ticks': 999.9, 'value': 4.0}]}),
         # Invalid tracks.
         ('minecraft:visual/cloud_height', {'keyframes': []}),
         ('minecraft:visual/cloud_height', {'keyframes': [{'ticks': 5, 'value': 1}, {'ticks': 2, 'value': 1}]}),
