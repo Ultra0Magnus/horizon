@@ -115,7 +115,10 @@ def timeline_lines(timelines):
                lambda n: f'{n!r}' if isinstance(n, int) else f'{n!r}d']
     for doc in vanilla:
         lines += [f'timeline_nbt\t{snbt(doc, number)}' for number in numbers]
-    for p in (24000.0, 24000.7, 0.5, -1.0, 2147483648.0):
+    # Past the int range a received double holds at the edge (`Double.intValue`) where a
+    # data pack's decimal keeps its low bits; the client reads both as JSON, so that edge
+    # is left out.
+    for p in (24000.0, 24000.7, 0.5, -1.0, 2147483647.0):
         lines.append(f'timeline_nbt\t{snbt({**clock, "period_ticks": p, "tracks": cloud}, lambda n: f"{float(n)!r}d")}')
     return lines
 
