@@ -409,12 +409,12 @@ impl Track {
         })
     }
 
-    /// `KeyframeTrack.validatePeriod`: every keyframe within `[0; period]`.
     /// `KeyframeTrack.keyframes`' ticks, in order.
     pub fn keyframe_ticks(&self) -> impl Iterator<Item = i32> + '_ {
         self.keyframes.iter().map(|(ticks, _)| *ticks)
     }
 
+    /// `KeyframeTrack.validatePeriod`: every keyframe within `[0; period]`.
     pub fn validate_period(&self, period: i32) -> Result<(), String> {
         match self.keyframes.iter().find(|k| k.0 < 0 || k.0 > period) {
             Some((ticks, _)) => Err(format!(
