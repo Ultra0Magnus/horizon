@@ -4,6 +4,7 @@ import io
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -253,7 +254,12 @@ class BlobLessCloneTests(unittest.TestCase):
             clone = self.clones(directory)
             blob = subprocess.run(["git", "-C", str(clone), "rev-parse", "origin/feature:hidden.json"],
                                   check=True, capture_output=True, text=True).stdout.strip()
-            shutil.rmtree(Path(directory) / "source")
+            # Git writes its objects read-only, and Windows refuses to delete a read-only file.
+            source = Path(directory) / "source"
+            for path in source.rglob("*"):
+                if path.is_file():
+                    path.chmod(stat.S_IREAD | stat.S_IWRITE)
+            shutil.rmtree(source)
             cwd = os.getcwd()
             os.chdir(clone)
             try:
