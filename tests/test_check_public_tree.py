@@ -257,7 +257,7 @@ class BlobLessCloneTests(unittest.TestCase):
             # Git writes its objects read-only, and Windows refuses to delete a read-only file.
             source = Path(directory) / "source"
             for path in source.rglob("*"):
-                if path.is_file():
+                if path.is_file() and not path.is_symlink():  # a template's link points outside
                     path.chmod(stat.S_IREAD | stat.S_IWRITE)
             shutil.rmtree(source)
             cwd = os.getcwd()
